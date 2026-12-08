@@ -1,6 +1,7 @@
 package test_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 )
 
 func TestDefaults(t *testing.T) {
+	ctx := context.Background()
 	// Setup terratest
 	rootFolder := "../"
 	terraformFolderRelativeToRoot := "examples/simple"
@@ -29,18 +31,18 @@ func TestDefaults(t *testing.T) {
 		Upgrade:      false,
 		NoColor:      os.Getenv("CI") == "true",
 		Vars: map[string]interface{}{
-			"namespace": strings.ToLower(random.UniqueId()),
+			"namespace": strings.ToLower(random.UniqueID()),
 		},
 	}
 
 	// At the end of the test, run `terraform destroy` to clean up any resources that were created
-	defer terraform.Destroy(t, terraformOptions)
+	defer terraform.DestroyContext(t, ctx, terraformOptions)
 
 	// This will run `terraform init` and `terraform apply` and fail the test if there are any errors
-	terraform.InitAndApply(t, terraformOptions)
+	terraform.InitAndApplyContext(t, ctx, terraformOptions)
 
 	// Print out the Terraform Output values
-	_, _ = pretty.Print(terraform.OutputAll(t, terraformOptions))
+	_, _ = pretty.Print(terraform.OutputAllContext(t, ctx, terraformOptions))
 
 	// AWS Session
 	_, err := config.LoadDefaultConfig(
@@ -53,7 +55,7 @@ func TestDefaults(t *testing.T) {
 	}
 
 	// Get the API Gateway endpoint URL from the Terraform outputs
-	apiURL := terraform.Output(t, terraformOptions, "api_invoke_url")
+	apiURL := terraform.OutputContext(t, ctx, terraformOptions, "api_invoke_url")
 	t.Logf("API Gateway URL: %s", apiURL)
 
 	// Test the API Gateway endpoint
